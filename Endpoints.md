@@ -137,24 +137,43 @@ instance handed to an agent or exposed beyond the account holder. Browsing keeps
 working; logging in and pairing stay allowed, since blocking those would not be
 safer, only useless.
 
-### Watching an order
+### Order status is processing-only — tracking lives on a URL
 
-`GET /v1/orders/{order_uuid}/status/stream` is the status endpoint as Server-Sent
-Events, so a client waits instead of polling.
+`GET /v1/orders/{order_uuid}/status` reports **only whether the order cleared
+processing**: `pending` → `successful`, or `action_required` / `failed`. That is
+all DoorDash exposes through the API — there is **no** live delivery status, so
+it never advances to preparing, picked-up, en-route or delivered, and once an
+order is `successful` polling it tells you nothing new.
+
+For live tracking — the map, the Dasher's progress, the ETA — the response body
+carries a **`doordashTrackingUrl`** pointing at the DoorDash web page, which is
+the only place that information exists. (`doordashTrackingUrl` is ddREST's own
+field, in camelCase to set it apart from DoorDash's snake_case payload; it is
+also on every event of the stream below. Base configurable via
+`ORDER_TRACKING_BASE_URL`.)
+
+```json
+{ "success": true, "status": "successful",
+  "doordashTrackingUrl": "https://www.doordash.com/orders/ee3b1398-cd5b-4db5-9b8e-3f6bbf4bc266" }
+```
+
+`GET /v1/orders/{order_uuid}/status/stream` is the same status as Server-Sent
+Events, so a client can wait on the `pending` → `successful` transition instead
+of polling:
 
 ```bash
 curl -N "http://localhost:8787/v1/orders/latest/status/stream" -H "authorization: Bearer dds2.…"
 ```
 
-Events are `status` (the full payload, on the first poll and on every change
-afterwards), `error` (one poll failed; the stream continues) and `end` (why it
-stopped: `terminal`, `timeout` or `client`). It is deliberately quiet — a stream
-open across a 40-minute delivery emits a handful of events, not one every tick.
-It closes itself once the order reaches a terminal status.
+Events are `status` (the full payload plus `doordashTrackingUrl`, on the first
+poll and on every change afterwards), `error` (one poll failed; the stream
+continues) and `end` (why it stopped: `terminal`, `timeout` or `client`, also
+carrying `doordashTrackingUrl`). Because the status stops at "placed", the stream
+ends as soon as the order leaves `pending` — usually a poll or two — rather than
+following the delivery.
 
 `ORDER_STREAM_INTERVAL_SECONDS` (default 15, floor 5) and
-`ORDER_STREAM_MAX_SECONDS` (default 1800) tune it. Reconnect if you still care
-after a stream ends on `timeout`.
+`ORDER_STREAM_MAX_SECONDS` (default 1800) tune it.
 
 ### Locations
 
