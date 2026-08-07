@@ -63,6 +63,16 @@ the label and the Dasher instructions.
 `PATCH .../items/{cart_item_id}` with `quantity: 0` and `DELETE` on the same
 path do the same thing.
 
+`PATCH` also changes an item's options. Send `nested_options` and the line is
+removed and added back with the new set — the gateway has no in-place option
+edit, so this reconstructs the item from what is on the cart (store, menu, id,
+name, and its current quantity unless you override it). It **replaces** the whole
+option set, so send every option you want. Two things follow from the
+remove-and-re-add: the re-add mints a **new** cart-line id (the old one is stale;
+the new one is in the returned cart), and it is **not atomic** — if the re-add
+fails, the response says the item was removed and carries the exact payload to
+POST back to `/v1/carts/{cart_uuid}/items`.
+
 `POST /v1/carts/{cart_uuid}/order` places a real order and charges the account.
 `tip_amount_cents` is required rather than defaulted, so a tip is always
 deliberate. See [Ordering safely](#ordering-safely).
