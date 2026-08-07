@@ -155,18 +155,28 @@ The auth and pairing routes are not tool-backed:
 
 ### About `intent`
 
-Every MCP tool accepts an `intent` string, and per dd-cli's own help text
+Most MCP tools accept an `intent` string, and per dd-cli's own help text
 DoorDash "may review this data for research and product-improvement purposes".
 This API generates it server-side, per operation, and forwards no end-user text.
 Callers cannot set or influence it. Every string sent is in one auditable place:
 [`src/mcp/tools.ts`](https://github.com/LarveyOfficial/ddREST/blob/main/src/mcp/tools.ts).
 
-It is **optional** on all 26 tools, which the gateway's own schemas confirm —
-they describe it as "logged for product analytics and monitoring only — has no
-effect on the results returned". ddREST sends it anyway, because a generated
-one-line description of the operation is a smaller disclosure than an empty
-field is a benefit, and it keeps behaviour close to dd-cli's. Nothing would
-break if it were dropped.
+Where a tool does accept it, it is **optional**, which the gateway's own schemas
+confirm — they describe it as "logged for product analytics and monitoring only
+— has no effect on the results returned". ddREST sends it anyway, because a
+generated one-line description of the operation is a smaller disclosure than an
+empty field is a benefit, and it keeps behaviour close to dd-cli's. Nothing
+would break if it were dropped.
+
+Eight of the 34 declare no `intent` at all, and ddREST sends none for them
+rather than an argument the gateway never asked for:
+
+```
+doordash_update_delivery_option        internal_get_nearby_offers
+internal_update_cart_item              internal_get_store_deals
+internal_get_applied_cart_promotions   internal_set_delivery_instructions
+internal_get_promo_eligible_items      internal_set_address_label
+```
 
 ### Errors
 
