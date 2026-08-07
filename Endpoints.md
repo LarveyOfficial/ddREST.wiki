@@ -2,7 +2,7 @@
 
 The gateway is self-describing: MCP's `tools/list` returns every tool it offers,
 with descriptions and input schemas. At the time of writing that is 62 tools, of
-which ddREST covers the 26 that make up ordinary browse-cart-order use.
+which ddREST covers the 34 that make up ordinary browse-cart-order use.
 
 ```bash
 bun run list-tools
@@ -16,19 +16,25 @@ ships a change.
 | --- | --- | --- |
 | GET | `/v1/restaurants` | `doordash_find_restaurants` |
 | GET | `/v1/nearby-stores` | `internal_find_nearby_stores` |
+| GET | `/v1/offers` | `internal_get_nearby_offers` |
 | GET | `/v1/stores/{store_id}` | `internal_get_store_info` |
 | GET | `/v1/stores/{store_id}/menu` | `doordash_get_restaurant_menu` |
 | GET | `/v1/stores/{store_id}/items` | `internal_find_items_in_store` |
 | GET | `/v1/stores/{store_id}/items/{item_id}` | `internal_get_item_details` |
 | GET | `/v1/stores/{store_id}/menus/{menu_id}/items/{item_id}` | `doordash_get_food_item` |
+| GET | `/v1/stores/{store_id}/deals` | `internal_get_store_deals` |
 | GET | `/v1/stores/{store_id}/promotions` | `internal_list_eligible_cart_promotions` |
+| GET | `/v1/stores/{store_id}/promotions/{campaign_id}/items` | `internal_get_promo_eligible_items` |
 | POST | `/v1/product-lists` | `doordash_create_product_list` |
 | GET | `/v1/carts` | `doordash_list_active_carts` |
 | POST | `/v1/carts/items` | `doordash_add_to_cart` |
 | POST | `/v1/carts/{cart_uuid}/items` | `doordash_add_to_cart` |
 | GET | `/v1/carts/{cart_uuid}` | `doordash_get_cart` |
 | DELETE | `/v1/carts/{cart_uuid}` | `doordash_clear_cart` |
+| PATCH | `/v1/carts/{cart_uuid}/items/{cart_item_id}` | `internal_update_cart_item` |
 | DELETE | `/v1/carts/{cart_uuid}/items/{cart_item_id}` | `doordash_remove_cart_item` |
+| PUT | `/v1/carts/{cart_uuid}/fulfillment` | `doordash_update_delivery_option` |
+| GET | `/v1/carts/{cart_uuid}/promotions` | `internal_get_applied_cart_promotions` |
 | POST | `/v1/carts/{cart_uuid}/promotions` | `internal_apply_cart_promotion` |
 | DELETE | `/v1/carts/{cart_uuid}/promotions/{promo_code}` | `internal_remove_cart_promotion` |
 | POST | `/v1/carts/{cart_uuid}/preview` | `internal_preview_order` |
@@ -40,7 +46,18 @@ ships a change.
 | POST | `/v1/orders/{order_uuid}/reorder` | `internal_reorder` |
 | GET | `/v1/addresses` | `doordash_list_delivery_addresses` |
 | PUT | `/v1/addresses/current` | `doordash_set_delivery_address` |
+| PUT | `/v1/addresses/{address_link_id}/instructions` | `internal_set_delivery_instructions` |
+| PUT | `/v1/addresses/{address_link_id}/label` | `internal_set_address_label` |
 | GET | `/v1/payment-methods` | `doordash_get_payment_info` |
+
+Two ids on a cart item are easy to confuse. The **cart-line id** identifies
+this line of this cart and is what `PATCH` and `DELETE` take; the **menu item
+id** identifies the product. Saved addresses have the same split: `address_id`
+is the place, `address_link_id` is this account's link to it and is what carries
+the label and the Dasher instructions.
+
+`PATCH .../items/{cart_item_id}` with `quantity: 0` and `DELETE` on the same
+path do the same thing.
 
 `POST /v1/carts/{cart_uuid}/order` places a real order and charges the account.
 `tip_amount_cents` is required rather than defaulted, so a tip is always
@@ -48,8 +65,9 @@ deliberate.
 
 ### Locations
 
-Anywhere coordinates are accepted — `GET /v1/restaurants` and
-`GET /v1/nearby-stores` — you can pass an `address_id` from
+Anywhere coordinates are accepted — `GET /v1/restaurants`,
+`GET /v1/nearby-stores`, `GET /v1/offers` and `GET /v1/stores/{id}/deals` — you
+can pass an `address_id` from
 `GET /v1/addresses` instead, and ddREST reads the coordinates off the saved
 address for you:
 
