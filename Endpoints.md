@@ -2,7 +2,7 @@
 
 The gateway is self-describing: MCP's `tools/list` returns every tool it offers,
 with descriptions and input schemas. At the time of writing that is 62 tools, of
-which ddREST covers the 38 that make up ordinary browse-cart-order use.
+which ddREST covers the 37 that make up ordinary browse-cart-order use.
 
 ```bash
 bun run list-tools
@@ -46,7 +46,6 @@ ships a change.
 | GET | `/v1/orders/{order_uuid}/status` | `internal_get_order_status` |
 | GET | `/v1/orders/{order_uuid}/status/stream` | `internal_get_order_status` (polled) |
 | POST | `/v1/orders/{order_uuid}/reorder` | `internal_reorder` |
-| GET | `/v1/me` | `doordash_get_user_info` |
 | GET | `/v1/addresses` | `doordash_list_delivery_addresses` |
 | GET | `/v1/addresses/search` | `doordash_address_autocomplete` |
 | POST | `/v1/addresses` | `doordash_select_address` |
@@ -256,7 +255,7 @@ generated one-line description of the operation is a smaller disclosure than an
 empty field is a benefit, and it keeps behaviour close to dd-cli's. Nothing
 would break if it were dropped.
 
-Twelve of the 38 declare no `intent` at all, and ddREST sends none for them
+Eleven of the 37 declare no `intent` at all, and ddREST sends none for them
 rather than an argument the gateway never asked for:
 
 ```
@@ -265,8 +264,15 @@ internal_update_cart_item              internal_get_store_deals
 internal_get_applied_cart_promotions   internal_set_delivery_instructions
 internal_get_promo_eligible_items      internal_set_address_label
 internal_get_mic_carousel              doordash_select_address
-doordash_address_autocomplete          doordash_get_user_info
+doordash_address_autocomplete
 ```
+
+`doordash_get_user_info` is advertised but not exposed. Its input schema has no
+`user_id`, so the gateway derives one from the access token — and then rejects
+its own derivation with *"Verify the ID is a valid DoorDash identity user_id
+(not a consumer_id or session ID)"*. There is no argument that changes what it
+looks up, so it cannot succeed on this auth path. Use `GET /v1/auth/session` for
+what the session actually is.
 
 ### Errors
 
