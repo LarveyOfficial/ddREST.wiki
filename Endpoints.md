@@ -21,7 +21,7 @@ ships a change.
 | GET | `/v1/stores/{store_id}/menu` | `doordash_get_restaurant_menu` |
 | GET | `/v1/stores/{store_id}/items` | `internal_find_items_in_store` |
 | GET | `/v1/stores/{store_id}/items/{item_id}` | `internal_get_item_details` |
-| GET | `/v1/stores/{store_id}/menus/{menu_id}/items/{item_id}` | `doordash_get_food_item` |
+| GET | `/v1/stores/{store_id}/menu/items/{item_id}` | `doordash_get_food_item` |
 | GET | `/v1/stores/{store_id}/deals` | `internal_get_store_deals` |
 | GET | `/v1/stores/{store_id}/promotions` | `internal_list_eligible_cart_promotions` |
 | GET | `/v1/stores/{store_id}/promotions/{campaign_id}/items` | `internal_get_promo_eligible_items` |
@@ -83,7 +83,7 @@ not reliably say.
 | `{store_id}` | `name:<store name>` | A store of that name near your default address |
 | `address_id` | `default` | Whichever address DoorDash marks as the account default |
 | `address_id` | a label, e.g. `home` | The saved address with that label, matched case-insensitively |
-| `menu_id` on add-to-cart | *(omit it)* | The store's menu id, read off the store |
+| `menu_id` on add-to-cart and the food-item route | *(omit it)* | The store's menu id, read off the store |
 
 ```bash
 curl -s "http://localhost:8787/v1/orders/latest/status" -H "authorization: Bearer dds2.…"
