@@ -93,14 +93,21 @@ rather than quietly falling back to the configured default.
 
 ### Optional parameters
 
-Every optional argument the gateway advertises is exposed, bar the guest-session
-ones (`session_id`, `session_nonce`, `is_guest`) which switch identity away from
-your authenticated account or ask for an AES-encrypted response. `/docs` has the
-full list; the ones worth knowing about:
+Every optional argument the gateway advertises is exposed, except two groups
+that do nothing useful here:
+
+- **Guest-session arguments** (`session_id`, `session_nonce`, `is_guest`) — these
+  switch identity away from your authenticated account, or ask for an
+  AES-encrypted response ddREST has no key for.
+- **Widget display arguments** (`delivery_address_label`, `store_name`) — these
+  only change labels inside DoorDash's own interactive widget. They have no
+  effect on what the API returns, so exposing them would just be noise.
+
+`/docs` has the full list; the ones worth knowing about:
 
 | Route | Parameter | Why it matters |
 | --- | --- | --- |
-| `/v1/restaurants` | `radius` | Miles. **Upstream defaults to 3**, which is tight outside a dense city — widen it if results look sparse. |
+| `/v1/restaurants` | `radius` | Miles. The schema documents a default of 3, but a live search with it unset came back reporting `search_radius: 8` — so the default is not fixed and may vary by location. Set it explicitly when the reach matters. |
 | `/v1/restaurants` | `desired_restaurant_name`, `item_name` | Narrow to a named restaurant or a specific dish. |
 | `/v1/stores/{id}/menu` | `include_extras` | Every item's options inline. Much larger response. |
 | `/v1/stores/{id}/items` | `disable_ads` | Suppress sponsored placements. Worth setting if you take only the first result, since a sponsored placement is not ranked. |
